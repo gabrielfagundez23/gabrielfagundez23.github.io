@@ -14,11 +14,11 @@ try {
     if (m.type === 'auth_required') { ws.send(JSON.stringify({ type: 'auth', access_token: TK })); log('A1 WS: auth_required recibido'); }
     else if (m.type === 'auth_ok') { log('A2 WS: auth_ok'); ws.send(JSON.stringify({ id: 7, type: 'render_template', template: "{{ states('input_select.modo_de_la_casa_montevideo') }}" })); }
     else if (m.type === 'auth_invalid') { log('A3 WS: auth_invalid'); }
-    else if (m.type === 'result') { log('A4 WS result: success=' + m.success + ' result=' + JSON.stringify(m.result).substring(0, 90)); ws.close(); pruebaB(); }
+    else if (m.type === 'result') { log('A4 WS result: success=' + m.success + ' result=' + JSON.stringify(m.result).substring(0, 90)); pruebaB(); }
     else if (m.type === 'event') { log('A5 WS event: ' + JSON.stringify(m.event.result).substring(0, 90)); }
   };
   ws.onerror = function () { log('A0 WS: error'); pruebaB(); };
-  setTimeout(function () { log('A9 WS: pasaron 12 s'); }, 12000);
+  setTimeout(function () { log('A9 WS: pasaron 15 s'); }, 15000);
 } catch (e) { log('A0 WS excepcion: ' + e.message); pruebaB(); }
 // Prueba B: REST (XHR) entre dominios
 var bHecha = false;
