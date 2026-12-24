@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Montevideo · Panel</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,'Helvetica Neue',Helvetica,Arial,sans-serif;background:#FFF;color:#101828;-webkit-text-size-adjust:100%}
+.w{padding:20px;max-width:900px;margin:0 auto}
+.hd{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-pack:justify;-webkit-justify-content:space-between;justify-content:space-between;-webkit-box-align:start;-webkit-align-items:flex-start;align-items:flex-start}
+.tt{font-size:29px;font-weight:800}
+.fc{font-size:15px;color:#667085;margin-top:2px}
+.hr{font-size:42px;font-weight:800}
+.st{font-size:13px;margin-top:6px}
+.st.ok{color:#3E9B4F}.st.bad{color:#B42318}.st.mid{color:#B54708}
+.sec{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#667085;margin:24px 0 10px}
+.mrow{display:-webkit-box;display:-webkit-flex;display:flex}
+.mb{-webkit-box-flex:1;-webkit-flex:1;flex:1;min-height:64px;margin-right:10px;border-radius:16px;border:2px solid #E7EBF0;background:#F2F4F7;color:#475467;font-size:18px;font-weight:700;cursor:pointer;font-family:inherit}
+.mb:last-child{margin-right:0}
+.mb.on{background:#2F6BFF;border-color:#2F6BFF;color:#FFF}
+.mb.arm{background:#B42318;border-color:#B42318;color:#FFF}
+.ac{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;-webkit-box-align:center;-webkit-align-items:center;align-items:center;background:#F2F4F7;border:1px solid #E7EBF0;border-radius:20px;padding:16px 18px}
+.acsvg{width:290px;max-width:100%;height:auto}
+.ai{margin-left:18px}
+.at{font-size:50px;font-weight:800;line-height:1}
+.as{font-size:16px;color:#475467;margin-top:4px}
+.astep{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center;margin-top:10px}
+.stp{width:56px;height:56px;border-radius:50%;border:2px solid #E7EBF0;background:#FFF;color:#101828;font-size:29px;cursor:pointer;font-family:inherit;line-height:1}
+.sv{font-size:25px;font-weight:800;min-width:52px;text-align:center}
+.crow{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;margin-top:10px}
+.chip{-webkit-box-flex:1;-webkit-flex:1;flex:1;min-width:105px;min-height:52px;margin:0 10px 8px 0;border-radius:14px;border:2px solid #E7EBF0;background:#FFF;color:#475467;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit}
+.chip:last-child{margin-right:0}
+.chip.on{background:#14707E;border-color:#14707E;color:#FFF}
+.pgrid{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+.pr{-webkit-box-flex:1;-webkit-flex:1 1 290px;flex:1 1 290px;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center;background:#F2F4F7;border:1px solid #E7EBF0;border-radius:20px;padding:12px 16px;margin:0 12px 12px 0}
+.pr.dis{opacity:.5}
+.psvg{width:88px;height:auto}
+.pn{font-size:20px;font-weight:700}
+.ps{font-size:14px;color:#667085;margin-top:2px}
+.bar{height:7px;background:#E7EBF0;border-radius:4px;margin-top:8px;width:125px}
+.bar i{display:block;height:100%;background:#8E7CC3;border-radius:4px}
+.pb{margin-left:auto;min-width:112px;min-height:54px;border-radius:14px;border:2px solid #E7EBF0;background:#FFF;color:#475467;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit}
+.pb.on{background:#3E9B4F;border-color:#3E9B4F;color:#FFF}
+.setup{background:#FFFAEB;border:1px solid #FDBA74;border-radius:16px;padding:16px 18px;margin-top:18px}
+.setup h2{margin:0 0 6px;font-size:19px}
+.setup p{margin:0 0 10px;font-size:15px;color:#475467}
+.setup input{width:100%;font-size:16px;padding:12px;border:1px solid #D0D5DD;border-radius:10px;font-family:inherit}
+.setup button{margin-top:10px;min-height:50px;padding:0 22px;border-radius:12px;border:0;background:#2F6BFF;color:#FFF;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
+.ft{margin-top:26px;font-size:12px;color:#98A2B3}
+.ft a{color:#98A2B3}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="hd"><div><div class="tt">Montevideo</div><div class="fc" id="fecha">…</div><div class="st mid" id="estado">Conectando con la casa…</div></div><div class="hr" id="hora">--:--</div></div>
+  <div id="setup" class="setup" style="display:none">
+    <h2>Conectar este iPad con tu casa</h2>
+    <p>Creá un token en Home Assistant desde tu Mac (tu perfil → Seguridad → Tokens de acceso de larga duración → Crear token, nombre «iPad Mini»), pegalo acá y tocá Guardar. Queda guardado solo en este iPad.</p>
+    <input id="tok" type="text" placeholder="Pegá el token acá" autocapitalize="off" autocorrect="off">
+    <button id="tokbtn" type="button">Guardar y conectar</button>
+  </div>
+  <div class="sec">Modo de la casa</div><div class="mrow" id="modos"></div>
+  <div class="sec">Aire del dormitorio</div><div id="acbox"></div><div class="crow" id="chips"></div>
+  <div class="sec">Pura</div><div class="pgrid" id="puras"></div>
+  <div class="ft">Panel fijo Montevideo · <a href="#" id="cambiar">Cambiar token</a></div>
+</div>
+<script>
+var HA_WS = 'wss://home.gabrielfagundez.com/api/websocket';
+var MODO = 'input_select.modo_de_la_casa_montevideo';
+var AC = 'climate.gabriel_s_device_gabriel_s_device';
+var PURAS = [
+  { key: 'dormitorio', label: 'Dormitorio', prefix: 'other_pasillo_mvd', dual: true },
+  { key: 'living', label: 'Living', prefix: 'montevideo_chicago_ignorar_mvd_living_room', dual: true },
+  { key: 'pasillo', label: 'Pasillo', prefix: 'montevideo_chicago_ignorar_mvd_dormitorio', dual: false },
+  { key: 'oficina', label: 'Oficina', prefix: 'montevideo_chicago_ignorar_mvd_oficina', dual: false }
+];
+var TOKEN = null;
+try { TOKEN = localStorage.getItem('ha_token'); } catch (e) { }
+var states = {};
+var ws = null, msgId = 0, authed = false, armFuera = 0;
+
+function $(id) { return document.getElementById(id); }
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function st(e) { var s = states[e]; return s ? s.state : null; }
+function at(e, a) { var s = states[e]; return s && s.attributes ? s.attributes[a] : undefined; }
+function has(e) { return !!states[e]; }
+function setEstado(txt, cls) { var el = $('estado'); el.innerHTML = txt; el.className = 'st ' + cls; }
+
+function connect() {
+  if (!TOKEN) { $('setup').style.display = 'block'; setEstado('Falta conectar este iPad (pegá el token).', 'mid'); return; }
+  $('setup').style.display = 'none';
+  setEstado('Conectando con la casa…', 'mid');
+  try { ws = new WebSocket(HA_WS); } catch (e) { setEstado('No se pudo abrir la conexión.', 'bad'); return; }
+  ws.onopen = function () { };
+  ws.onmessage = function (ev) {
+    var m;
+    try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (m.type === 'auth_required') {
+      ws.send(JSON.stringify({ type: 'auth', access_token: TOKEN }));
+    } else if (m.type === 'auth_ok') {
+      authed = true;
+      setEstado('Conectado', 'ok');
+      msgId++; ws.send(JSON.stringify({ id: msgId, type: 'get_states' }));
+      msgId++; ws.send(JSON.stringify({ id: msgId, type: 'subscribe_events', event_type: 'state_changed' }));
+    } else if (m.type === 'auth_invalid') {
+      authed = false;
+      setEstado('El token no sirvió. Revisalo o creá uno nuevo.', 'bad');
+      $('setup').style.display = 'block';
+    } else if (m.type === 'result' && m.result && m.result.length && m.result[0] && m.result[0].entity_id) {
+      states = {};
+      for (var i = 0; i < m.result.length; i++) states[m.result[i].entity_id] = m.result[i];
+      render();
+    } else if (m.type === 'event' && m.event && m.event.event_type === 'state_changed') {
+      var d = m.event.data;
+      if (d && d.entity_id && d.new_state) { states[d.entity_id] = d.new_state; render(); }
+    }
+  };
+  ws.onclose = function () { authed = false; setEstado('Se cortó la conexión. Reintentando…', 'bad'); setTimeout(connect, 5000); };
+  ws.onerror = function () { try { ws.close(); } catch (e) { } };
+}
+function call(domain, service, data, eid) {
+  if (!ws || !authed) return;
+  msgId++;
+  var msg = { id: msgId, type: 'call_service', domain: domain, service: service, service_data: data || {} };
+  if (eid) msg.target = { entity_id: eid };
+  ws.send(JSON.stringify(msg));
+}
+
+function acSvg(acState, acOn) {
+  var col = acState === 'cool' ? '#2F80ED' : (acState === 'heat' || acState === 'heat_cool' ? '#E8930C' : '#98A2B3');
+  var fl = '';
+  if (acOn) {
+    var xs = [100, 150, 200], begins = ['0s', '0.35s', '0.7s'];
+    for (var i = 0; i < 3; i++) {
+      var x = xs[i];
+      fl += '<path d="M' + x + ',80 C' + (x - 8) + ',96 ' + (x + 8) + ',106 ' + x + ',124 C' + (x - 6) + ',137 ' + (x + 4) + ',146 ' + x + ',156" fill="none" stroke="' + col + '" stroke-width="5" stroke-linecap="round" opacity="0">'
+        + '<animate attributeName="opacity" values="0;.85;0" dur="2.2s" begin="' + begins[i] + '" repeatCount="indefinite"/>'
+        + '<animateTransform attributeName="transform" type="translate" values="0 -4;0 15" dur="2.2s" begin="' + begins[i] + '" repeatCount="indefinite"/></path>';
+    }
+  }
+  return '<svg class="acsvg" viewBox="0 0 300 168">'
+    + '<rect x="8" y="8" width="284" height="152" rx="18" fill="#FFF"/>'
+    + '<rect x="58" y="24" width="184" height="46" rx="11" fill="#DCE6F2"/>'
+    + '<line x1="72" y1="56" x2="228" y2="56" stroke="#9FB3CC" stroke-width="3" stroke-linecap="round"/>'
+    + '<line x1="72" y1="63" x2="228" y2="63" stroke="#9FB3CC" stroke-width="3" stroke-linecap="round"/>'
+    + '<circle cx="228" cy="38" r="4" fill="' + (acOn ? '#3E9B4F' : '#C4CEDD') + '"/>' + fl + '</svg>';
+}
+function puraSvg(on) {
+  var sc = '';
+  if (on) {
+    var paths = ['M44,40 C38,31 48,26 44,15', 'M60,38 C54,28 66,23 60,10', 'M76,40 C70,31 80,26 76,15'];
+    var begins = ['0s', '0.55s', '1.1s'];
+    for (var i = 0; i < 3; i++) {
+      sc += '<path d="' + paths[i] + '" fill="none" stroke="#8E7CC3" stroke-width="4" stroke-linecap="round" opacity="0">'
+        + '<animate attributeName="opacity" values="0;.85;0" dur="2.6s" begin="' + begins[i] + '" repeatCount="indefinite"/>'
+        + '<animateTransform attributeName="transform" type="translate" values="0 5;0 -9" dur="2.6s" begin="' + begins[i] + '" repeatCount="indefinite"/></path>';
+    }
+  }
+  return '<svg class="psvg" viewBox="0 0 120 118">'
+    + (on ? '<ellipse cx="60" cy="106" rx="34" ry="6" fill="#8E7CC3" opacity=".35"/>' : '')
+    + sc
+    + '<rect x="36" y="46" width="48" height="56" rx="12" fill="#D8CFE8"/>'
+    + '<rect x="36" y="60" width="48" height="7" fill="#8E7CC3"/>'
+    + '<ellipse cx="60" cy="46" rx="24" ry="6" fill="#B7A6DC"/>'
+    + '<circle cx="60" cy="86" r="4" fill="' + (on ? '#3E9B4F' : '#C4CEDD') + '"/></svg>';
+}
+
+function render() {
+  var now = new Date();
+  $('hora').innerHTML = pad(now.getHours()) + ':' + pad(now.getMinutes());
+  var dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  var meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  $('fecha').innerHTML = dias[now.getDay()] + ' ' + now.getDate() + ' de ' + meses[now.getMonth()];
+
+  var modo = st(MODO);
+  var defs = ['En casa', 'WFH', 'Fuera de casa'];
+  var mh = '';
+  for (var i = 0; i < defs.length; i++) {
+    var arm = defs[i] === 'Fuera de casa' && armFuera > 0 && (Date.now() - armFuera) <= 3500;
+    mh += '<button class="mb' + (modo === defs[i] ? ' on' : '') + (arm ? ' arm' : '') + '" data-modo="' + defs[i] + '">' + (arm ? 'Confirmar salida' : defs[i]) + '</button>';
+  }
+  $('modos').innerHTML = mh;
+
+  var acState = st(AC);
+  var acOn = !!acState && acState !== 'off' && acState !== 'unavailable';
+  var acUn = acState === 'unavailable' || acState === null;
+  var cur = parseFloat(at(AC, 'current_temperature'));
+  var tgt = parseFloat(at(AC, 'temperature'));
+  var lbl = { cool: 'Frío', heat: 'Calor', heat_cool: 'Automático', dry: 'Secar', fan_only: 'Ventilar' };
+  var txt = acUn ? 'Sin conexión' : (acOn ? (lbl[acState] || acState) + ' · objetivo ' + (isNaN(tgt) ? '-' : tgt) + '°' : 'Apagado');
+  $('acbox').innerHTML = '<div class="ac">' + acSvg(acState, acOn) + '<div class="ai"><div class="at">' + (isNaN(cur) ? '-' : ('' + cur).replace('.', ',')) + '°</div><div class="as">' + txt + '</div>'
+    + '<div class="astep"><button class="stp" data-actemp="-1">−</button><div class="sv">' + (isNaN(tgt) ? '-' : tgt) + '°</div><button class="stp" data-actemp="1">+</button></div></div></div>';
+  var cd = [['cool', 'Frío'], ['heat', 'Calor'], ['heat_cool', 'Automático'], ['off', 'Apagar']];
+  var ch = '';
+  for (var j = 0; j < cd.length; j++) {
+    ch += '<button class="chip' + (acState === cd[j][0] || (cd[j][0] === 'off' && !acOn && !acUn) ? ' on' : '') + '" data-acmode="' + cd[j][0] + '">' + cd[j][1] + '</button>';
+  }
+  $('chips').innerHTML = ch;
+
+  var ph = '';
+  for (var k = 0; k < PURAS.length; k++) {
+    var cfg = PURAS[k], p = cfg.prefix;
+    var inten = st('select.' + p + '_intensity');
+    var frag = st('select.' + p + '_fragrance');
+    var conn = st('binary_sensor.' + p + '_connected');
+    var on = !!inten && inten !== 'off';
+    var dis = conn === 'off' || inten === null;
+    var rem = NaN;
+    if (cfg.dual) {
+      var r1 = parseFloat(st('sensor.' + p + '_slot_1_fragrance_remaining'));
+      var r2 = parseFloat(st('sensor.' + p + '_slot_2_fragrance_remaining'));
+      rem = frag === 'slot_2' ? r2 : (frag === 'slot_1' ? r1 : Math.max(isNaN(r1) ? -1 : r1, isNaN(r2) ? -1 : r2));
+      if (rem < 0) rem = NaN;
+    } else {
+      rem = parseFloat(st('sensor.' + p + '_fragrance_remaining'));
+    }
+    var bar = isNaN(rem) ? '' : '<div class="bar"><i style="width:' + Math.max(0, Math.min(100, rem)) + '%"></i></div><div class="ps">Cartucho al ' + Math.round(rem) + ' %</div>';
+    ph += '<div class="pr' + (dis ? ' dis' : '') + '">' + puraSvg(on && !dis) + '<div><div class="pn">' + cfg.label + '</div><div class="ps">' + (dis ? 'Sin conexión' : (on ? 'Prendido · ' + inten : 'Apagado')) + '</div>' + bar + '</div>'
+      + '<button class="pb' + (on ? ' on' : '') + '" data-pura="' + cfg.key + '"' + (dis ? ' disabled' : '') + '>' + (on ? 'Apagar' : 'Prender') + '</button></div>';
+  }
+  $('puras').innerHTML = ph;
+}
+
+function findBtn(el) {
+  while (el && el !== document.body) {
+    if (el.getAttribute && (el.getAttribute('data-modo') || el.getAttribute('data-acmode') || el.getAttribute('data-actemp') || el.getAttribute('data-pura'))) return el;
+    el = el.parentNode;
+  }
+  return null;
+}
+document.addEventListener('click', function (e) {
+  var b = findBtn(e.target);
+  if (!b) return;
+  if (b.getAttribute('data-modo')) {
+    var opt = b.getAttribute('data-modo');
+    if (opt === 'Fuera de casa' && Date.now() - armFuera > 3500) {
+      armFuera = Date.now(); render();
+      setTimeout(function () { armFuera = 0; render(); }, 3600);
+      return;
+    }
+    armFuera = 0;
+    call('input_select', 'select_option', { option: opt }, MODO);
+    return;
+  }
+  if (b.getAttribute('data-acmode')) {
+    var m = b.getAttribute('data-acmode');
+    if (m === 'off') call('climate', 'turn_off', {}, AC);
+    else call('climate', 'set_hvac_mode', { hvac_mode: m }, AC);
+    return;
+  }
+  if (b.getAttribute('data-actemp')) {
+    var d = parseFloat(b.getAttribute('data-actemp'));
+    var cur2 = parseFloat(at(AC, 'temperature'));
+    var mn = parseFloat(at(AC, 'min_temp')) || 16;
+    var mx = parseFloat(at(AC, 'max_temp')) || 30;
+    if (!isNaN(cur2)) call('climate', 'set_temperature', { temperature: Math.max(mn, Math.min(mx, cur2 + d)) }, AC);
+    return;
+  }
+  if (b.getAttribute('data-pura')) {
+    var key = b.getAttribute('data-pura');
+    var cfg = null;
+    for (var i = 0; i < PURAS.length; i++) if (PURAS[i].key === key) cfg = PURAS[i];
+    if (!cfg) return;
+    var sel = 'select.' + cfg.prefix + '_intensity';
+    var fr = 'select.' + cfg.prefix + '_fragrance';
+    var luz = 'light.' + cfg.prefix + '_nightlight';
+    var tmr = 'timer.pura_mvd_' + key + '_2h';
+    if (st(sel) !== 'off') {
+      call('select', 'select_option', { option: 'off' }, sel);
+      if (has(luz)) call('light', 'turn_off', {}, luz);
+      call('timer', 'cancel', {}, tmr);
+    } else {
+      var go = function () {
+        call('select', 'select_option', { option: 'intense' }, sel);
+        if (has(luz)) call('light', 'turn_on', {}, luz);
+        call('timer', 'start', { duration: '02:00:00' }, tmr);
+      };
+      if (cfg.dual) {
+        var r1 = parseFloat(st('sensor.' + cfg.prefix + '_slot_1_fragrance_remaining'));
+        var r2 = parseFloat(st('sensor.' + cfg.prefix + '_slot_2_fragrance_remaining'));
+        var sl = (!isNaN(r2) && (isNaN(r1) || r2 > r1)) ? 'slot_2' : 'slot_1';
+        call('select', 'select_option', { option: sl }, fr);
+      } else {
+        call('select', 'select_option', { option: 'slot_1' }, fr);
+      }
+      setTimeout(go, 1200);
+    }
+    return;
+  }
+});
+$('tokbtn').addEventListener('click', function () {
+  var v = $('tok').value.replace(/^\s+|\s+$/g, '');
+  if (!v) return;
+  TOKEN = v;
+  try { localStorage.setItem('ha_token', v); } catch (e) { }
+  if (ws) { try { ws.close(); } catch (e) { } }
+  connect();
+});
+$('cambiar').addEventListener('click', function (e) {
+  e.preventDefault();
+  $('setup').style.display = 'block';
+  $('tok').value = TOKEN || '';
+});
+render();
+setInterval(render, 20000);
+connect();
+</script>
+</body>
+</html>
