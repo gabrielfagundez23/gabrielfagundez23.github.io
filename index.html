@@ -165,7 +165,7 @@ function poll() {
       applyResult(txt);
     } else if (code === 401) {
       authed = false;
-      setEstado('El token no sirvió. Revisalo o creá uno nuevo.', 'bad');
+      setEstado('Token rechazado. El iPad tiene cargado: ' + (TOKEN ? TOKEN.length : 0) + ' caracteres, termina en \u2026' + (TOKEN ? TOKEN.substring(TOKEN.length - 6) : '-'), 'bad');
       $('setup').style.display = 'block';
     } else {
       setEstado('Se cortó la conexión. Reintentando…', 'bad');
