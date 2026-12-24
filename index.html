@@ -77,6 +77,22 @@ var PURAS = [
   { key: 'pasillo', label: 'Pasillo', prefix: 'montevideo_chicago_ignorar_mvd_dormitorio', dual: false },
   { key: 'oficina', label: 'Oficina', prefix: 'montevideo_chicago_ignorar_mvd_oficina', dual: false }
 ];
+// Plantilla de HA: devuelve SOLO los datos de este panel, en un texto corto separado por |
+var TPL = "{{ states('input_select.modo_de_la_casa_montevideo') }}"
+  + "|{{ states('climate.gabriel_s_device_gabriel_s_device') }}"
+  + "|{{ state_attr('climate.gabriel_s_device_gabriel_s_device','current_temperature') }}"
+  + "|{{ state_attr('climate.gabriel_s_device_gabriel_s_device','temperature') }}"
+  + "|{{ state_attr('climate.gabriel_s_device_gabriel_s_device','min_temp') }}"
+  + "|{{ state_attr('climate.gabriel_s_device_gabriel_s_device','max_temp') }}";
+for (var ti = 0; ti < PURAS.length; ti++) {
+  var tp = PURAS[ti].prefix;
+  TPL += "|{{ states('select." + tp + "_intensity') }}"
+    + "|{{ states('select." + tp + "_fragrance') }}"
+    + "|{{ states('binary_sensor." + tp + "_connected') }}"
+    + "|{{ states('sensor." + tp + (PURAS[ti].dual ? "_slot_1" : "") + "_fragrance_remaining') }}"
+    + "|{{ states('sensor." + tp + "_slot_2_fragrance_remaining') }}"
+    + "|{{ states('light." + tp + "_nightlight') }}";
+}
 var TOKEN = null;
 try { TOKEN = localStorage.getItem('ha_token'); } catch (e) { }
 if (location.hash && location.hash.indexOf('#t=') === 0) {
@@ -88,7 +104,7 @@ if (location.hash && location.hash.indexOf('#t=') === 0) {
   }
 }
 var states = {};
-var ws = null, msgId = 0, authed = false, armFuera = 0;
+var ws = null, msgId = 0, authed = false, authBad = false, armFuera = 0;
 
 function $(id) { return document.getElementById(id); }
 function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -96,6 +112,30 @@ function st(e) { var s = states[e]; return s ? s.state : null; }
 function at(e, a) { var s = states[e]; return s && s.attributes ? s.attributes[a] : undefined; }
 function has(e) { return !!states[e]; }
 function setEstado(txt, cls) { var el = $('estado'); el.innerHTML = txt; el.className = 'st ' + cls; }
+function nv(v) { return (v === 'None' || v === 'unknown' || v === 'unavailable' || v === '') ? null : v; }
+
+function applyResult(txt) {
+  var f = ('' + txt).split('|');
+  if (f.length < 6) return;
+  var ns = {};
+  ns[MODO] = { state: nv(f[0]), attributes: {} };
+  ns[AC] = { state: nv(f[1]), attributes: { current_temperature: nv(f[2]), temperature: nv(f[3]), min_temp: nv(f[4]), max_temp: nv(f[5]) } };
+  var idx = 6;
+  for (var i = 0; i < PURAS.length; i++) {
+    var p = PURAS[i].prefix;
+    ns['select.' + p + '_intensity'] = { state: nv(f[idx]), attributes: {} };
+    ns['select.' + p + '_fragrance'] = { state: nv(f[idx + 1]), attributes: {} };
+    ns['binary_sensor.' + p + '_connected'] = { state: nv(f[idx + 2]), attributes: {} };
+    if (PURAS[i].dual) ns['sensor.' + p + '_slot_1_fragrance_remaining'] = { state: nv(f[idx + 3]), attributes: {} };
+    else ns['sensor.' + p + '_fragrance_remaining'] = { state: nv(f[idx + 3]), attributes: {} };
+    ns['sensor.' + p + '_slot_2_fragrance_remaining'] = { state: nv(f[idx + 4]), attributes: {} };
+    ns['light.' + p + '_nightlight'] = { state: nv(f[idx + 5]), attributes: {} };
+    idx += 6;
+  }
+  // la luz de noche no viaja en la plantilla: se asume que existe si el Pura responde
+  states = ns;
+  render();
+}
 
 function connect() {
   if (!TOKEN) {
@@ -113,9 +153,9 @@ function connect() {
     return;
   }
   $('setup').style.display = 'none';
+  authBad = false;
   setEstado('Conectando con la casa…', 'mid');
   try { ws = new WebSocket(HA_WS); } catch (e) { setEstado('No se pudo abrir la conexión.', 'bad'); return; }
-  ws.onopen = function () { };
   ws.onmessage = function (ev) {
     var m;
     try { m = JSON.parse(ev.data); } catch (e) { return; }
@@ -124,22 +164,23 @@ function connect() {
     } else if (m.type === 'auth_ok') {
       authed = true;
       setEstado('Conectado', 'ok');
-      msgId++; ws.send(JSON.stringify({ id: msgId, type: 'get_states' }));
-      msgId++; ws.send(JSON.stringify({ id: msgId, type: 'subscribe_events', event_type: 'state_changed' }));
+      msgId++; ws.send(JSON.stringify({ id: msgId, type: 'render_template', template: TPL }));
     } else if (m.type === 'auth_invalid') {
-      authed = false;
+      authed = false; authBad = true;
       setEstado('El token no sirvió. Revisalo o creá uno nuevo.', 'bad');
       $('setup').style.display = 'block';
-    } else if (m.type === 'result' && m.result && m.result.length && m.result[0] && m.result[0].entity_id) {
-      states = {};
-      for (var i = 0; i < m.result.length; i++) states[m.result[i].entity_id] = m.result[i];
-      render();
-    } else if (m.type === 'event' && m.event && m.event.event_type === 'state_changed') {
-      var d = m.event.data;
-      if (d && d.entity_id && d.new_state) { states[d.entity_id] = d.new_state; render(); }
+    } else if (m.type === 'result' && typeof m.result === 'string') {
+      applyResult(m.result);
+    } else if (m.type === 'event' && m.event && typeof m.event.result === 'string') {
+      applyResult(m.event.result);
     }
   };
-  ws.onclose = function () { authed = false; setEstado('Se cortó la conexión. Reintentando…', 'bad'); setTimeout(connect, 5000); };
+  ws.onclose = function () {
+    authed = false;
+    if (authBad) return;
+    setEstado('Se cortó la conexión. Reintentando…', 'bad');
+    setTimeout(connect, 5000);
+  };
   ws.onerror = function () { try { ws.close(); } catch (e) { } };
 }
 function call(domain, service, data, eid) {
