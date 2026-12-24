@@ -68,7 +68,7 @@ body{margin:0;font-family:-apple-system,'Helvetica Neue',Helvetica,Arial,sans-se
   <div class="ft">Panel fijo Montevideo · <a href="#" id="cambiar">Cambiar token</a></div>
 </div>
 <script>
-var HA_WS = 'wss://home.gabrielfagundez.com/api/websocket';
+var HA_API = 'https://home.gabrielfagundez.com/api';
 var MODO = 'input_select.modo_de_la_casa_montevideo';
 var AC = 'climate.gabriel_s_device_gabriel_s_device';
 var PURAS = [
@@ -104,7 +104,7 @@ if (location.hash && location.hash.indexOf('#t=') === 0) {
   }
 }
 var states = {};
-var ws = null, msgId = 0, authed = false, authBad = false, armFuera = 0;
+var authed = false, armFuera = 0, polling = false;
 
 function $(id) { return document.getElementById(id); }
 function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -137,58 +137,55 @@ function applyResult(txt) {
   render();
 }
 
+function xhr(method, path, body, cb) {
+  var x = new XMLHttpRequest();
+  x.open(method, HA_API + path, true);
+  if (TOKEN) x.setRequestHeader('Authorization', 'Bearer ' + TOKEN);
+  if (body) x.setRequestHeader('Content-Type', 'application/json');
+  x.onreadystatechange = function () {
+    if (x.readyState === 4) cb(x.status, x.responseText || '');
+  };
+  x.onerror = function () { cb(0, ''); };
+  try { x.send(body ? JSON.stringify(body) : null); } catch (e) { cb(0, ''); }
+}
+function poll() {
+  if (!TOKEN) return;
+  xhr('POST', '/template', { template: TPL }, function (code, txt) {
+    if (code === 200) {
+      if (!authed) { authed = true; setEstado('Conectado', 'ok'); $('setup').style.display = 'none'; }
+      applyResult(txt);
+    } else if (code === 401) {
+      authed = false;
+      setEstado('El token no sirvió. Revisalo o creá uno nuevo.', 'bad');
+      $('setup').style.display = 'block';
+    } else {
+      setEstado('Se cortó la conexión. Reintentando…', 'bad');
+    }
+  });
+}
 function connect() {
   if (!TOKEN) {
     $('setup').style.display = 'block';
     setEstado('Probando la conexión con tu casa…', 'mid');
-    var probe;
-    try { probe = new WebSocket(HA_WS); } catch (e) { setEstado('Este navegador no pudo abrir la conexión con tu casa.', 'bad'); return; }
-    var done = false;
-    probe.onmessage = function (ev) {
-      var m; try { m = JSON.parse(ev.data); } catch (e2) { return; }
-      if (m.type === 'auth_required') { done = true; setEstado('La conexión con tu casa anda. Pegá el token para terminar.', 'ok'); try { probe.close(); } catch (e3) { } }
-    };
-    probe.onerror = function () { if (!done) setEstado('No se pudo conectar con tu casa.', 'bad'); };
-    probe.onclose = function () { if (!done) setEstado('No se pudo conectar con tu casa.', 'bad'); };
+    xhr('GET', '/', null, function (code) {
+      if (code === 401 || code === 200) setEstado('La conexión con tu casa anda. Pegá el token para terminar.', 'ok');
+      else setEstado('No se pudo conectar con tu casa.', 'bad');
+    });
     return;
   }
   $('setup').style.display = 'none';
-  authBad = false;
   setEstado('Conectando con la casa…', 'mid');
-  try { ws = new WebSocket(HA_WS); } catch (e) { setEstado('No se pudo abrir la conexión.', 'bad'); return; }
-  ws.onmessage = function (ev) {
-    var m;
-    try { m = JSON.parse(ev.data); } catch (e) { return; }
-    if (m.type === 'auth_required') {
-      ws.send(JSON.stringify({ type: 'auth', access_token: TOKEN }));
-    } else if (m.type === 'auth_ok') {
-      authed = true;
-      setEstado('Conectado', 'ok');
-      msgId++; ws.send(JSON.stringify({ id: msgId, type: 'render_template', template: TPL }));
-    } else if (m.type === 'auth_invalid') {
-      authed = false; authBad = true;
-      setEstado('El token no sirvió. Revisalo o creá uno nuevo.', 'bad');
-      $('setup').style.display = 'block';
-    } else if (m.type === 'result' && typeof m.result === 'string') {
-      applyResult(m.result);
-    } else if (m.type === 'event' && m.event && typeof m.event.result === 'string') {
-      applyResult(m.event.result);
-    }
-  };
-  ws.onclose = function () {
-    authed = false;
-    if (authBad) return;
-    setEstado('Se cortó la conexión. Reintentando…', 'bad');
-    setTimeout(connect, 5000);
-  };
-  ws.onerror = function () { try { ws.close(); } catch (e) { } };
+  poll();
+  if (!polling) { polling = true; setInterval(poll, 12000); }
 }
 function call(domain, service, data, eid) {
-  if (!ws || !authed) return;
-  msgId++;
-  var msg = { id: msgId, type: 'call_service', domain: domain, service: service, service_data: data || {} };
-  if (eid) msg.target = { entity_id: eid };
-  ws.send(JSON.stringify(msg));
+  if (!TOKEN) return;
+  var body = {};
+  if (data) for (var k in data) body[k] = data[k];
+  if (eid) body.entity_id = eid;
+  xhr('POST', '/services/' + domain + '/' + service, body, function () {
+    setTimeout(poll, 900);
+  });
 }
 
 function acSvg(acState, acOn) {
@@ -358,7 +355,7 @@ $('tokbtn').addEventListener('click', function () {
   if (!v) return;
   TOKEN = v;
   try { localStorage.setItem('ha_token', v); } catch (e) { }
-  if (ws) { try { ws.close(); } catch (e) { } }
+  authed = false;
   connect();
 });
 $('cambiar').addEventListener('click', function (e) {
