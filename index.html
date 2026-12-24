@@ -103,6 +103,15 @@ if (location.hash && location.hash.indexOf('#t=') === 0) {
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
   }
 }
+var qs = /[?&]t=([^&]+)/.exec(location.search || '');
+if (qs) {
+  var qt = decodeURIComponent(qs[1]).replace(/^\s+|\s+$/g, '');
+  if (qt) {
+    TOKEN = qt;
+    try { localStorage.setItem('ha_token', qt); } catch (e) { }
+    try { history.replaceState(null, '', location.pathname); } catch (e) { }
+  }
+}
 var states = {};
 var authed = false, armFuera = 0, polling = false;
 
