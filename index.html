@@ -79,6 +79,14 @@ var PURAS = [
 ];
 var TOKEN = null;
 try { TOKEN = localStorage.getItem('ha_token'); } catch (e) { }
+if (location.hash && location.hash.indexOf('#t=') === 0) {
+  var ht = location.hash.substring(3).replace(/^\s+|\s+$/g, '');
+  if (ht) {
+    TOKEN = ht;
+    try { localStorage.setItem('ha_token', ht); } catch (e) { }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+  }
+}
 var states = {};
 var ws = null, msgId = 0, authed = false, armFuera = 0;
 
