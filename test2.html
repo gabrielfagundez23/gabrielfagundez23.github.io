@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico de conexión</title>
+<style>
+body { font-family: -apple-system, Helvetica, Arial, sans-serif; background: #f4f6f8; color: #1c2530; margin: 0; padding: 18px; }
+h1 { font-size: 20px; margin: 0 0 6px; }
+p { font-size: 14px; color: #5a6a78; }
+.line { background: #fff; border: 1px solid #dde4ea; border-radius: 10px; padding: 12px 14px; margin: 10px 0; font-size: 16px; }
+.ok { color: #2e7d46; font-weight: bold; }
+.bad { color: #c0392b; font-weight: bold; }
+.mid { color: #b97d1e; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>Diagnóstico de conexión</h1>
+<p>Probando los caminos entre este aparato y tu casa. Esperá unos segundos y leeme las líneas T1 a T4.</p>
+<div class="line" id="t1">T1 · Pedido común a tu dominio: <span class="mid">probando…</span></div>
+<div class="line" id="t2">T2 · Pedido completo (plantilla) a tu dominio: <span class="mid">probando…</span></div>
+<div class="line" id="t3">T3 · Conexión directa (WebSocket) a tu dominio: <span class="mid">probando…</span></div>
+<div class="line" id="t4">T4 · Conexión directa (WebSocket) por Nabu Casa: <span class="mid">probando…</span></div>
+<script>
+var TOKEN = null;
+try { TOKEN = localStorage.getItem('ha_token'); } catch (e) { }
+var qs = /[?&]t=([^&]+)/.exec(location.search || '');
+if (qs) { TOKEN = decodeURIComponent(qs[1]); }
+var H1 = 'https://home.gabrielfagundez.com';
+var H2 = 'https://jjyt7b0t844g8jdna745c6duun99xify.ui.nabu.casa';
+function put(id, txt, cls) { var el = document.getElementById(id); el.innerHTML = el.innerHTML.split('<span')[0] + '<span class="' + cls + '">' + txt + '</span>'; }
+function xhr(method, url, body, cb) {
+  var x = new XMLHttpRequest();
+  x.open(method, url, true);
+  if (TOKEN) x.setRequestHeader('Authorization', 'Bearer ' + TOKEN);
+  if (body) x.setRequestHeader('Content-Type', 'application/json');
+  var done = false;
+  x.onreadystatechange = function () { if (x.readyState === 4 && !done) { done = true; cb(x.status); } };
+  x.onerror = function () { if (!done) { done = true; cb(0); } };
+  setTimeout(function () { if (!done) { done = true; try { x.abort(); } catch (e) { } cb(-1); } }, 10000);
+  try { x.send(body ? JSON.stringify(body) : null); } catch (e) { if (!done) { done = true; cb(0); } }
+}
+function wsTest(id, base) {
+  var done = false;
+  var ws;
+  function fin(txt, cls) { if (!done) { done = true; try { ws.close(); } catch (e) { } put(id, txt, cls); } }
+  try { ws = new WebSocket(base.replace('https://', 'wss://') + '/api/websocket'); } catch (e) { fin('no se pudo crear', 'bad'); return; }
+  ws.onmessage = function (ev) {
+    var m;
+    try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (m.type === 'auth_required') { ws.send(JSON.stringify({ type: 'auth', access_token: TOKEN })); }
+    else if (m.type === 'auth_ok') { fin('ENTRÓ (token aceptado)', 'ok'); }
+    else if (m.type === 'auth_invalid') { fin('token rechazado', 'bad'); }
+  };
+  ws.onerror = function () { fin('error de conexión', 'bad'); };
+  ws.onclose = function () { fin('se cortó antes de entrar', 'bad'); };
+  setTimeout(function () { fin('tardó demasiado', 'bad'); }, 10000);
+}
+if (!TOKEN) {
+  put('t1', 'sin token cargado', 'bad'); put('t2', 'sin token cargado', 'bad');
+  put('t3', 'sin token cargado', 'bad'); put('t4', 'sin token cargado', 'bad');
+} else {
+  xhr('GET', H1 + '/api/', null, function (code) {
+    put('t1', code === 200 ? 'ENTRÓ (200)' : 'falló (' + code + ')', code === 200 ? 'ok' : 'bad');
+  });
+  xhr('POST', H1 + '/api/template', { template: '{{ 1+1 }}' }, function (code) {
+    put('t2', code === 200 ? 'ENTRÓ (200)' : 'falló (' + code + ')', code === 200 ? 'ok' : 'bad');
+  });
+  wsTest('t3', H1);
+  wsTest('t4', H2);
+}
+</script>
+</body>
+</html>
