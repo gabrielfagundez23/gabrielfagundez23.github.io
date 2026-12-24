@@ -90,7 +90,20 @@ function has(e) { return !!states[e]; }
 function setEstado(txt, cls) { var el = $('estado'); el.innerHTML = txt; el.className = 'st ' + cls; }
 
 function connect() {
-  if (!TOKEN) { $('setup').style.display = 'block'; setEstado('Falta conectar este iPad (pegá el token).', 'mid'); return; }
+  if (!TOKEN) {
+    $('setup').style.display = 'block';
+    setEstado('Probando la conexión con tu casa…', 'mid');
+    var probe;
+    try { probe = new WebSocket(HA_WS); } catch (e) { setEstado('Este navegador no pudo abrir la conexión con tu casa.', 'bad'); return; }
+    var done = false;
+    probe.onmessage = function (ev) {
+      var m; try { m = JSON.parse(ev.data); } catch (e2) { return; }
+      if (m.type === 'auth_required') { done = true; setEstado('La conexión con tu casa anda. Pegá el token para terminar.', 'ok'); try { probe.close(); } catch (e3) { } }
+    };
+    probe.onerror = function () { if (!done) setEstado('No se pudo conectar con tu casa.', 'bad'); };
+    probe.onclose = function () { if (!done) setEstado('No se pudo conectar con tu casa.', 'bad'); };
+    return;
+  }
   $('setup').style.display = 'none';
   setEstado('Conectando con la casa…', 'mid');
   try { ws = new WebSocket(HA_WS); } catch (e) { setEstado('No se pudo abrir la conexión.', 'bad'); return; }
